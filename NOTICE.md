@@ -17,6 +17,6 @@ Inspired by the original GVS5H research of Victor Gao and colleagues at Persis C
 
 ## Distribution
 
-AGPL section 13 applies to modified versions used for remote network interaction. Operators of such versions must offer corresponding source to their remote users as required by the licence. The supplied WebUI is loopback-only and is not designed for public hosting. The intended source location is https://github.com/fmooraby/aql-zhi (private during review). No warranty is provided.
+AGPL section 13 applies to modified versions used for remote network interaction. Operators of such versions must offer corresponding source to their remote users as required by the licence. The supplied WebUI is loopback-only and is not designed for public hosting. The repository source location is https://github.com/fmooraby/aql-zhi. No warranty is provided.
 
 The rights holder should confirm the attribution name and all release rights (including applicable employment IP obligations) before making this candidate public.

@@ -1,4 +1,4 @@
-<p align="center"><img src="assets/logo.svg" alt="aql·zhi" width="260"></p>
+<p align="center"><img src="assets/logo-display.svg" alt="aql·zhi" width="260"></p>
 
 # aql·zhi — Intelligence beyond scale
 
@@ -48,4 +48,4 @@ Thanks to Gao et al. and the original GVS5H team at Persis Capital. [Original pa
 
 Original software: [AGPL-3.0-only](LICENSE). Original documentation: [CC BY-SA 4.0](LICENSES/CC-BY-SA-4.0.txt), subject to [notice and branding scope](NOTICE.md). [Third-party notices](THIRD_PARTY_LICENSES.md) · [Citation](CITATION.cff) · [Source provenance](SOURCE_PROVENANCE.md).
 
-**Private publication review:** source and offline checks are complete on the preceding R2 distribution; final repository contents and licence attribution must be reviewed before public release. This is research software, not production qualification.
+**Release status:** the portable distribution passed source integrity checks and all 16 offline WebUI tests on Fedora 45. Native inference qualification of this portable distribution remains outstanding. This is exploratory research software, not production qualification.
