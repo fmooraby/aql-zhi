@@ -1,0 +1,28 @@
+{
+  "id": "CMP-T01",
+  "objective": "Prepare a decision brief selecting a recovery schedule for a fictional municipal records service. Determine which offered schedule can satisfy the unchanged deadline, budget, validation and staffing rules, reconcile the conflicting staffing records, and state what can be committed now versus conditionally. Deliver decision.txt.",
+  "constraints": [
+    "Use only supplied fictional records. Show decisive arithmetic and dependency ordering. Do not treat forecast readiness as confirmed or validation as actual observed success. No relaxation of mandatory constraints."
+  ],
+  "references": [
+    {
+      "id": "rules",
+      "content": "The maintenance window starts at 08:00 and the service must be ready by 13:00. The recovery budget is at most 490 credits. Export must finish before import; import must finish before validation. A separate index rebuild may overlap import only if a second technician is confirmed for the entire overlap. Validation requires the index and import to be complete. Each quoted duration is a planning estimate, not an observed result."
+    },
+    {
+      "id": "rapid",
+      "content": "Rapid plan: export 60 min, import 120 min, index 90 min, validation 60 min. Quote 460 credits for the proposed parallel configuration, including the second technician. No price for a sequential configuration is supplied."
+    },
+    {
+      "id": "steady",
+      "content": "Steady plan: export 45 min, import 90 min, index 60 min, validation 60 min, all sequential. Quote 510 credits. Its staffing is confirmed."
+    },
+    {
+      "id": "staffing",
+      "content": "The sales memo says Rapid has two technicians booked. The signed duty roster confirms one technician for the full window; second technician approval is pending. The second technician cannot start any work until export is complete. No source establishes eventual approval or observed successful validation."
+    }
+  ],
+  "deliverables": [
+    "decision.txt"
+  ]
+}

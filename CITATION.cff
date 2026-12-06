@@ -1,0 +1,15 @@
+cff-version: 1.2.0
+message: "If you use this software or its research results, please cite this version."
+title: "aql·zhi: Intelligence Beyond Scale"
+type: software
+authors:
+  - family-names: fmooraby
+version: "2.2.10"
+license: AGPL-3.0-only
+repository-code: "https://github.com/fmooraby/aql-zhi"
+abstract: "Exploratory fixed three-layer intelligence architecture for local language models."
+keywords:
+  - local AI
+  - hierarchical reasoning
+  - multi-agent systems
+  - intelligence amplification

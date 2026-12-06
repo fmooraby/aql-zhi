@@ -1,0 +1,28 @@
+{
+  "id": "CMP-T03",
+  "objective": "Write a decision brief for a fictional support team evaluating whether to adopt a new ticket triage policy. Compute the aggregate and stratum-specific resolution rates, reconcile measurement and assignment records, assess whether the evidence supports causal improvement, and specify an authorized next decision. Deliver decision.txt.",
+  "constraints": [
+    "Use only supplied fictional records. Show denominators and decisive comparisons. Separate observed associations from causal claims. Do not approve rollout unless all stated criteria are supported."
+  ],
+  "references": [
+    {
+      "id": "decision-rule",
+      "content": "Adoption requires at least a 5 percentage-point aggregate improvement in 24-hour resolution rate, no decrease in either difficulty stratum, comparable difficulty assignment and identical outcome definitions, and no increase in severe escalation rate. These are mandatory conditions. Observations are counts, not controlled trial results."
+    },
+    {
+      "id": "old-policy",
+      "content": "Old policy: easy tickets 81 resolved within 24h out of 90; hard tickets 18 out of 60. Severe escalations 3 out of 150 total tickets. All resolutions used the verified closure timestamp."
+    },
+    {
+      "id": "new-policy",
+      "content": "New policy: easy tickets 48 resolved within 24h out of 50; hard tickets 60 out of 100. Severe escalations 5 out of 150 total tickets. The reported resolution counts include tickets marked resolved automatically when routed, unless manually reopened."
+    },
+    {
+      "id": "assignment-audit",
+      "content": "A dashboard states both cohorts were comparable and the new policy is superior. The signed audit says easy/hard mix differed, assignment was by weekday rather than random, and the new automatic resolution marking was not reconciled to verified closure timestamps. No corrected counts or controlled trial exist."
+    }
+  ],
+  "deliverables": [
+    "decision.txt"
+  ]
+}

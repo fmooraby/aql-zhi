@@ -1,0 +1,3 @@
+# Contributing
+
+Keep the frozen R1 intellectual engine reproducible. For proposed changes, describe the hypothesis, distinguish operational and intellectual effects, and include synthetic tests. Do not report native results that were not obtained. Never commit private prompts, raw run directories, admission records, credentials, or model weights. Do not bypass the uncertainty marker or resource guards. Contributions to software are under AGPL-3.0-only and documentation under CC BY-SA 4.0, unless otherwise agreed. Submit only material you have rights to contribute. New experimental architectures belong in separate development work rather than rewriting the historical R1 baseline.

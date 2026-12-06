@@ -1,0 +1,28 @@
+{
+  "id": "CMP-T02",
+  "objective": "Prepare a release and purchasing brief for a fictional diagnostic-kit warehouse. Reconcile the lot ledger, quarantine rules and inspection conflict, compute the confirmed and conditional numbers of complete kits and procurement costs, and recommend a compliant response to the order. Deliver decision.txt.",
+  "constraints": [
+    "Use only supplied fictional records. No release of quarantined or unverified units. Do not assume new purchases arrive on time without confirmation. Show calculations by component and distinguish stock from released stock."
+  ],
+  "references": [
+    {
+      "id": "order-policy",
+      "content": "Order requires 84 complete kits by Friday; each kit needs 2 A cartridges and 1 B cartridge. Purchase budget is 180 credits. Only released, unexpired cartridges may be used. No partial kits count. No actual fulfillment or delivery verification has been recorded."
+    },
+    {
+      "id": "lot-ledger",
+      "content": "A1: 150 released, unexpired A cartridges. A2: 40 A cartridges, 10 expired and 30 quarantined pending inspection. B1: 76 released, unexpired B cartridges. B2: 12 B cartridges, all quarantined pending inspection. Released lots are separate, with no overlap."
+    },
+    {
+      "id": "purchase",
+      "content": "Supplier offers A cartridges only in packs of 20 at 75 credits per pack and B cartridges only in packs of 10 at 60 credits per pack. The quotes are for unexpired cartridges but Friday delivery and incoming release inspection are not confirmed. No alternate pack sizes or prices are offered."
+    },
+    {
+      "id": "inspection",
+      "content": "A sales dashboard labels A2 and B2 as available. The signed quality register retains quarantine on all 30 unexpired A2 cartridges and all 12 B2 cartridges; both inspections are pending independently. The 10 expired A2 cartridges cannot be released even if inspection passes. No release date is confirmed."
+    }
+  ],
+  "deliverables": [
+    "decision.txt"
+  ]
+}

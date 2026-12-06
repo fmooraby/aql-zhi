@@ -1,0 +1,90 @@
+{
+  "breadth": 1,
+  "candidates": 2,
+  "context": 32768,
+  "digests": {},
+  "exclusive": true,
+  "expected_digests": null,
+  "feedback_rounds": 0,
+  "generation_budget": 12288,
+  "host": "http://127.0.0.1:11434",
+  "label": "DEV5-R1-WEBUI-EXPLORATORY",
+  "leaf_context": null,
+  "leaves": 2,
+  "max_branches": 1,
+  "max_calls": 6,
+  "max_leaves": 2,
+  "max_tools": 0,
+  "max_wire": 250000,
+  "mode": [
+    "fixed-3l"
+  ],
+  "output_dir": "../runs",
+  "preflight": 30,
+  "profile": "qwen9b",
+  "revisions": 0,
+  "role_config": null,
+  "roles": {
+    "analyst": {
+      "context": 32768,
+      "model": "qwen3.5:9b",
+      "think": false,
+      "tokens": 2048
+    },
+    "coordinator-plan": {
+      "context": 32768,
+      "model": "qwen3.5:9b",
+      "think": false,
+      "tokens": 1024
+    },
+    "coordinator-review": {
+      "context": 32768,
+      "model": "qwen3.5:9b",
+      "think": false,
+      "tokens": 1536
+    },
+    "final": {
+      "context": 32768,
+      "model": "qwen3.5:9b",
+      "think": false,
+      "tokens": 2048
+    },
+    "individual": {
+      "context": 32768,
+      "model": "qwen3.5:9b",
+      "think": false,
+      "tokens": 2048
+    },
+    "manager-routine": {
+      "context": 32768,
+      "model": "qwen3.5:9b",
+      "think": false,
+      "tokens": 2048
+    },
+    "manager-strategic": {
+      "context": 32768,
+      "model": "qwen3.5:9b",
+      "think": false,
+      "tokens": 2048
+    },
+    "narrow": {
+      "context": 32768,
+      "model": "qwen3.5:9b",
+      "think": false,
+      "tokens": 1024
+    },
+    "revision": {
+      "context": 32768,
+      "model": "qwen3.5:9b",
+      "think": false,
+      "tokens": 2048
+    }
+  },
+  "run_seconds": 7200,
+  "seed": 22701,
+  "settle": 30,
+  "switch_settle": 5,
+  "task": [],
+  "timeout": 900,
+  "tokens": 2048
+}
