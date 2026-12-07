@@ -4,7 +4,7 @@ title: "aql·zhi: Intelligence Beyond Scale"
 type: software
 authors:
   - family-names: fmooraby
-version: "2.2.10"
+version: "2.2.11"
 license: AGPL-3.0-only
 repository-code: "https://github.com/fmooraby/aql-zhi"
 abstract: "Exploratory fixed three-layer intelligence architecture for local language models."

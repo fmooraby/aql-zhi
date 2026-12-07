@@ -18,7 +18,7 @@ def outputs():
     x=deepcopy(OUTPUTS);x[1]['first']['sources']=['S1'];x[1]['second']['sources']=['S2'];x[3]['basis']=['S2'];return x
 
 class Settings(unittest.TestCase):
-    def test_source_integrity(self):self.assertEqual(w.verify_reference(),14)
+    def test_source_integrity(self):self.assertEqual(w.verify_reference(),16)
     def test_fixed_methods(self):
         for f in ('ask','execute','run'):self.assertIs(getattr(w.ConfigurableEngine,f),getattr(Engine,f))
     def test_default_caps(self):
@@ -58,10 +58,14 @@ class HTTP(unittest.TestCase):
             if fault and len(c.calls)==4:h.send_error(500);return
             x=outputs()[len(c.calls)-1] if condition=='hierarchy' else dict(answer='single answer',limitations=[],basis=['S1'])
             h.reply(dict(model=p['model'],done=True,done_reason='stop',message=dict(role='assistant',content=json.dumps(x)),eval_count=20,prompt_eval_count=50,total_duration=1000000))
-        with patch.object(c,'do_POST',reply):
-            rt=w.ManagedRuntime(a,d,SimpleNamespace(marker=self.root/'uncertain.json'));rt.begin(set(a.digests))
+        paths=(self.root/'durable',self.root/'legacy')
+        for folder in paths:folder.mkdir(mode=0o700)
+        with patch.object(c,'do_POST',reply), w.Lease(a,paths=paths) as lease:
+            rt=w.ManagedRuntime(a,d,lease);rt.begin(set(a.digests))
             if condition=='hierarchy':r=w.ConfigurableEngine(a,d,rt,t).run()
             else:r=w.run_single(a,d,rt,t,MODELS[0],2048)
+            self.assertEqual(lease.marker.exists(),fault)
+            self.assertEqual(lease.legacy_marker.exists(),fault)
         return r,rt,c,d
     def test_hierarchy_real_runtime(self):
         r,rt,c,d=self.dispatch('hierarchy');self.assertTrue(r['protocol_complete'],r);self.assertEqual(c.unloads,1);self.assertEqual(w.frozen_audit(d)['status'],'PASS');self.assertEqual(w.metrics(d)['output_tokens'],120)
@@ -80,7 +84,7 @@ class WebHTTP(unittest.TestCase):
         seen=[]
         def fake(body,session):
             seen.append((body,session));return {'result':{'operational_success':True},'output':'synthetic'}
-        with patch.object(w,'installed',return_value=TAGS),patch.object(w,'execute',side_effect=fake):
+        with patch.object(w,'installed',return_value=TAGS),patch.object(w,'execute',side_effect=fake),patch.object(w.recovery,'status',return_value={'state':'clear'}):
             with HTTPServer(('127.0.0.1',0),w.Handler) as server:
                 server.authority=f'127.0.0.1:{server.server_port}';server.token='test-token';server.admission_deadline=time.monotonic()+60;server.halted=False;server.admission={'mock':True}
                 th=threading.Thread(target=server.serve_forever,daemon=True);th.start()

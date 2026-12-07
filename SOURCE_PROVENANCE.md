@@ -53,3 +53,13 @@ R2 local verification: all 14 source checks and 16 offline tests passed. Chromiu
 ## Final private publication candidate
 
 Owner approved proposed licensing in the conversation; public attribution uses the GitHub handle provisionally. See NOTICE.md for scope and remaining rights confirmation. All 21 previous files except README.md and this provenance document remain byte-identical to Private Review R2. Fedora owner supplied screenshots showing R2 ZIP and 14 source entries verified, 16 offline tests passed in 3.613 seconds. No native inference or recovery performed for this candidate. Documentation and curated research material added; original private archives remain separate. The original article PDF is preserved unchanged as a historical publication draft; its figures include reserved branding and the repository link was not yet known when authored.
+
+
+## V2.2.11 RC1 — operational maintenance candidate
+
+Derived from the public V2.2.10 snapshot preserved in the maintainer handover. Its 14 source and full release manifest entries were verified before editing. This candidate adds `incident.py` and `recovery.py`, integrates their guard and recovery interface into `runtime.py`, `webui.py` and `index.html`, and updates tests and maintenance documentation. The engine, communication protocol, audit, managed cleanup wrapper, broker, profiles and historical research materials are byte-identical to that snapshot. Version and source manifest metadata identify the maintenance candidate without rewriting the V2.2.10 research record. No private incident archives, model weights or historical approvals are included. Live GitHub tag retrieval was unavailable in the preparation environment; verify the base against the intended public tag before publication. No new native inference or live service recovery was performed in preparing this candidate.
+
+
+## V2.2.11 — release finalisation
+
+The maintainer cloned the public `v2.2.10` tag (commit prefix `3dc0d7f`), verified its source and release manifests, applied the RC1 patch cleanly and repeated all 48 offline tests successfully. Local Fedora and isolated Fedora 44 KVM guest verification also passed. The guest exercised WebUI recovery with a synthetic legacy incident and a real guest reboot, without native inference. Finalisation updates documentation, version labels and manifests only; the RC1 recovery implementation and R1 intellectual engine, protocol and deterministic broker are unchanged. See `TEST-RESULTS.md` for scope and limitations.

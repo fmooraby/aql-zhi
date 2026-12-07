@@ -16,6 +16,7 @@ import time
 import urllib.request
 import urllib.parse
 import urllib.error
+from incident import InferenceLock, Hold
 
 GIB = 1024**3
 MIB = 1024**2
@@ -134,26 +135,13 @@ def validate(a):
     if not 0<=a.settle<=600 or not 30<=a.preflight<=600 or not 1<=a.switch_settle<=600: raise ValueError('invalid windows; preflight >=30s, switch >=1s')
 
 
-class Lease:
-    def __init__(self,a):
-        self.a=a
-        # One cooperative lock per UID, intentionally across local ports and aliases.
-        self.base=Path(f'/tmp/gvs5h-native-{os.getuid()}')
-        self.base.mkdir(mode=0o700,exist_ok=True)
-        st=self.base.lstat()
-        if not self.base.is_dir() or self.base.is_symlink() or st.st_uid!=os.getuid() or st.st_mode & 0o077: raise Stop('unsafe lock directory')
-        self.marker=self.base/'uncertain.json'; self.fd=None
+class Lease(InferenceLock):
+    """V2.2.11: durable guard plus the original per-UID cooperative lock."""
     def __enter__(self):
-        if not self.a.exclusive: raise Stop('live inference requires --exclusive after closing other Ollama clients (including OpenCode)')
-        self.fd=os.open(self.base/'lock',os.O_CREAT|os.O_RDWR|os.O_NOFOLLOW,0o600)
         try:
-            fcntl.flock(self.fd,fcntl.LOCK_EX|fcntl.LOCK_NB)
-            if self.marker.exists(): raise Stop(f'prior uncertain operation: {self.marker}; inspect and use recover.py, never auto-replay')
-        except BaseException:
-            os.close(self.fd); self.fd=None; raise
-        return self
-    def __exit__(self,*_):
-        if self.fd is not None: os.close(self.fd); self.fd=None
+            return super().__enter__()
+        except (Hold, OSError) as exc:
+            raise Stop(str(exc)) from exc
 
 
 class Runtime:
@@ -233,12 +221,13 @@ class Runtime:
         save(self.d/'environment.json',{'capabilities':self.capabilities,'ollama':self.get('/api/version'),'models':{m:self.tags[m] for m in sorted(set(models))},'settings':vars_json(self.a),'platform':sys.platform})
         self.window(self.a.settle,'additional-settling'); self.window(self.a.preflight,'preflight')
     def mark(self,kind,model):
-        save(self.lease.marker,{'kind':kind,'model':model,'host':self.a.host,'run':str(self.d.resolve()),'pid':os.getpid()})
+        try:
+            self.lease.mark({'kind':kind,'model':model,'host':self.a.host,'run':str(self.d.resolve()),'pid':os.getpid()})
+        except BaseException:
+            self.uncertain=True; self.stopped=True
+            raise
     def clear(self):
-        self.lease.marker.unlink(missing_ok=True)
-        fd=os.open(self.lease.marker.parent,os.O_DIRECTORY)
-        try: os.fsync(fd)
-        finally: os.close(fd)
+        self.lease.clear_owned()
     def admit(self,model,context):
         self.check_time()
         if self.active==(model,context):

@@ -32,7 +32,7 @@ def verify_reference(root=ROOT):
         h,n=line.split('  ',1); rel=Path(n); p=root/rel
         if rel.is_absolute() or '..' in rel.parts or n in expected or p.resolve()!=p.absolute() or not p.is_file() or hashlib.sha256(p.read_bytes()).hexdigest()!=h: raise ValueError('Source mismatch: '+n)
         expected.add(n)
-    required={'webui.py','index.html','default_profile.json','managed_runtime.py','contracts.py','runtime.py','planner.py','schemas.py','stage2210/__init__.py','stage2210/broker_core.py','dev5/__init__.py','dev5/engine.py','dev5/protocol.py','dev5/audit.py'}
+    required={'webui.py','index.html','default_profile.json','managed_runtime.py','contracts.py','runtime.py','planner.py','schemas.py','stage2210/__init__.py','stage2210/broker_core.py','dev5/__init__.py','dev5/engine.py','dev5/protocol.py','dev5/audit.py','incident.py','recovery.py'}
     if expected!=required: raise ValueError('Public source inventory differs')
     return len(expected)
 
@@ -42,6 +42,7 @@ verify_reference()
 sys.path.insert(0,str(ROOT))
 from contracts import Task,require,digest
 from runtime import Lease,validate,save,atomic,api,Stop
+import recovery
 from stage2210.broker_core import canonical
 from managed_runtime import ManagedRuntime
 from dev5.engine import Engine,ROLES
@@ -143,7 +144,7 @@ def execute(body,session):
     RUNS.mkdir(mode=0o700,parents=True,exist_ok=True); require(RUNS.resolve()==RUNS.absolute() and RUNS.stat().st_uid==os.getuid(),'unsafe output directory')
     d=RUNS/(time.strftime('%Y%m%d-%H%M%S')+'-'+body['condition']+'-'+uuid.uuid4().hex[:10]); d.mkdir(mode=0o700)
     started=time.monotonic(); result=None; rt=None; audit=None; error=None
-    save(d/'case-consent.json',dict(classification='manual exploratory case, not registered calibration or comparative admission',case=d.name,owner_uid=os.getuid(),consent=body['consent'],settings=body,session_admission=session,model_digests=a.digests,reference_manifest=REFERENCE,public_manifest_sha256=hashlib.sha256((ROOT/'SOURCE-SHA256SUMS').read_bytes()).hexdigest(),scheduled_output_cap=scheduled))
+    save(d/'case-consent.json',dict(classification='manual exploratory case, not registered calibration or comparative admission',software_version='2.2.11',case=d.name,owner_uid=os.getuid(),consent=body['consent'],settings=body,session_admission=session,model_digests=a.digests,reference_manifest=REFERENCE,public_manifest_sha256=hashlib.sha256((ROOT/'SOURCE-SHA256SUMS').read_bytes()).hexdigest(),scheduled_output_cap=scheduled))
     try:
         with Lease(a) as lease:
             try:
@@ -170,7 +171,7 @@ def execute(body,session):
     output=''
     if result.get('operational_success') and result.get('delivery')!='none':
         f=d/'delivery'/'answer.txt'; output=f.read_text(); require(digest(f.read_bytes())==result['delivery_sha256'],'delivery hash mismatch')
-    summary=dict(case=d.name,path=str(d),condition=body['condition'],scheduled_output_cap=scheduled,result=result,metrics=m,custody=audit,output=output,settings=body,model_digests=a.digests)
+    summary=dict(software_version='2.2.11',case=d.name,path=str(d),condition=body['condition'],scheduled_output_cap=scheduled,result=result,metrics=m,custody=audit,output=output,settings=body,model_digests=a.digests)
     save(d/'webui-summary.json',summary);return summary
 
 
@@ -182,17 +183,32 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         if not self.local():self.json(403,{'error':'local host required'});return
         if self.path=='/':self.send_data(200,(HERE/'index.html').read_text().replace('__CSRF__',self.server.token).encode(),'text/html; charset=utf-8')
+        elif self.path=='/recovery-status':
+            try:
+                value=recovery.status(); value['session_halted']=self.server.halted or time.monotonic()>=self.server.admission_deadline
+                self.json(200,value)
+            except Exception as e:self.json(503,{'error':str(e),'state':'blocked'})
         elif self.path=='/models':
             try:self.json(200,{'models':installed(),'defaults':DEFAULTS,'default_model':DEFAULT})
             except Exception as e:self.json(503,{'error':str(e)})
         else:self.json(404,{'error':'not found'})
     def do_POST(self):
-        if self.path!='/run' or not self.local() or self.headers.get('Origin')!='http://'+self.server.authority or not secrets.compare_digest(self.headers.get('X-Workbench-Token',''),self.server.token) or self.headers.get('Content-Type')!='application/json':self.json(403,{'error':'local explicit request required'});return
+        if self.path not in ('/run','/recovery-prepare','/recover') or not self.local() or self.headers.get('Origin')!='http://'+self.server.authority or not secrets.compare_digest(self.headers.get('X-Workbench-Token',''),self.server.token) or self.headers.get('Content-Type')!='application/json':self.json(403,{'error':'local explicit request required'});return
         try:
-            require(not self.server.halted,'session stopped after operational failure; inspect evidence before a new session')
             require(time.monotonic()<self.server.admission_deadline,'session admission expired; restart and explicitly admit a new session')
             n=int(self.headers.get('Content-Length','0'));require(0<n<=100000,'invalid request size')
-            body=json.loads(self.rfile.read(n));result=execute(body,self.server.admission)
+            body=json.loads(self.rfile.read(n))
+            if self.path!='/run':
+                # Recovery never resumes inference in this session, even after success.
+                self.server.halted=True
+                verify_reference()
+                self.json(200,recovery.act('prepare' if self.path=='/recovery-prepare' else 'recover',body));return
+            require(not self.server.halted,'session stopped after operational failure or recovery; explicitly admit a new session')
+            require(recovery.status()['state']=='clear','active incident HOLD; use recovery panel')
+            try:result=execute(body,self.server.admission)
+            except BaseException:
+                self.server.halted=True
+                raise
             if not result['result']['operational_success']:self.server.halted=True
             self.json(200,result)
         except (Exception,KeyboardInterrupt) as e:
@@ -201,17 +217,30 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def main():
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument('command',choices=['verify','serve']);p.add_argument('--port',type=int,default=8765);args=p.parse_args()
-    print('aql·zhi R1 public source subset:',verify_reference(),'manifest entries verified; registered research HOLD unchanged.')
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument('command',choices=['verify','serve','recovery-status','recovery-prepare','recover']);p.add_argument('--exclusive',action='store_true',help='confirm sole use for CLI recovery');p.add_argument('--recovery-only',action='store_true',help='serve the recovery UI with inference disabled');p.add_argument('--port',type=int,default=8765);args=p.parse_args()
+    print('aql·zhi V2.2.11 maintenance release:',verify_reference(),'manifest entries verified; registered research HOLD unchanged.')
     if args.command=='verify':print('PASS; no native inference.');return
     require(Path('/etc/fedora-release').is_file() and os.getuid()!=0,'ordinary Fedora owner required')
+    if args.command in ('recovery-status','recovery-prepare','recover'):
+        value=recovery.status();print(json.dumps(value,indent=2))
+        if args.command=='recovery-status':return
+        require(args.exclusive,'CLI recovery requires --exclusive; close other Ollama clients')
+        action='prepare' if args.command=='recovery-prepare' else 'recover'
+        phrase=recovery.PREPARE if action=='prepare' else recovery.RECOVER
+        consent=input('Type '+phrase+': ')
+        print(json.dumps(recovery.act(action,dict(consent=consent,exclusive=True,fingerprint=value['fingerprint'])),indent=2));return
     require(1024<=args.port<=65535,'invalid port')
-    print('Close other Ollama clients and leave server idle. This is a NEW manual exploratory session, not pilot admission. Each run requires separate consent. No retries; preserve uncertainty markers.')
-    if input('Type AUTHORIZE DEV5 WEBUI SESSION: ')!='AUTHORIZE DEV5 WEBUI SESSION':raise SystemExit('No admission granted.')
+    if args.recovery_only:
+        phrase='AUTHORIZE RECOVERY ONLY SESSION'
+        print('Recovery-only session: inference is disabled. Close other Ollama clients. Each recovery action requires separate consent.')
+    else:
+        phrase='AUTHORIZE DEV5 WEBUI SESSION'
+        print('Close other Ollama clients and leave server idle. This is a NEW manual exploratory session, not pilot admission. Each run requires separate consent. No retries; preserve uncertainty markers.')
+    if input('Type '+phrase+': ')!=phrase:raise SystemExit('No admission granted.')
     with HTTPServer(('127.0.0.1',args.port),Handler) as server:
-        server.authority=f'127.0.0.1:{args.port}';server.token=secrets.token_hex(32);server.admission_deadline=time.monotonic()+8*3600;server.halted=False
-        server.admission=dict(id=uuid.uuid4().hex,owner_uid=os.getuid(),admitted_utc=time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime()),consent='AUTHORIZE DEV5 WEBUI SESSION',expires_utc=time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime(time.time()+8*3600)))
-        print('Open http://'+server.authority+' (local only). Admission valid for 8 hours; individual runs still require consent.',flush=True)
+        server.authority=f'127.0.0.1:{args.port}';server.token=secrets.token_hex(32);server.admission_deadline=time.monotonic()+8*3600;server.halted=args.recovery_only
+        server.admission=dict(id=uuid.uuid4().hex,owner_uid=os.getuid(),admitted_utc=time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime()),consent=phrase,expires_utc=time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime(time.time()+8*3600)))
+        print('Open http://'+server.authority+' (local only). '+('Recovery only; no inference admitted.' if args.recovery_only else 'Admission valid for 8 hours; individual runs still require consent.'),flush=True)
         try:server.serve_forever()
         except KeyboardInterrupt:print('\nWorkbench closed. Do not remove any uncertainty marker.')
 
